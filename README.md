@@ -370,7 +370,9 @@ END
 #!/usr/bin/bash
 
 command -p rpmconf "$@"
-set -e; cd /etc; git commit -a --amend --no-edit; git push -f;
+if [[ -x /usr/bin/git ]] && [[ -n $(git -C /etc status --untracked-files=no --porcelain) ]]; then
+	set -e; git -C /etc commit -a --amend --no-edit; git -C /etc push -f;
+fi
 END
 # chmod +x /usr/local/bin/rpmconf
 # exit
