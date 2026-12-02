@@ -1180,9 +1180,16 @@ printf '\n'
 > "$MNT/etc/resolv.conf"
 
 printf 'Verifying SELinux permissions ...\n'
+# "regex version mismatch" is harmless
+# (ref: https://bugzilla.redhat.com/show_bug.cgi?id=2252538#c8)
 find "$MNT" -xdev -print0 | setfiles -s -0 -F -T 0 -r "$MNT" \
 	"$MNT/etc/selinux/targeted/contexts/files/file_contexts" \
-	|& grep -vi 'regex version mismatch'
+	|& grep -vi 'regex version mismatch' | readarray STATUS
+if (( ${#STATUS[@]} == 0 )); then
+	printf 'The SELinux permissions check passed\n'
+else
+	printf '%s' "${STATUS[@]}"
+fi
 printf '\n'
 
 # unmount the ESPs to be sure their file systems are flushed to disk
