@@ -844,7 +844,7 @@ if [[ $ENVIRONMENT == sway-desktop ]]; then
 		# export WLR_RENDERER_ALLOW_SOFTWARE="1"
 		# export LIBGL_ALWAYS_SOFTWARE="true"
 
-		exec "${SWAY[@]}"
+		exec "${SWAY[@]}" # 2> /tmp/sway.log
 	'
 	# homelock does not work with graphical desktop managers
 	if [[ $ENCRYPTION == on ]]; then
