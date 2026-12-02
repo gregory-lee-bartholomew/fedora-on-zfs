@@ -806,28 +806,59 @@ if [[ $ENVIRONMENT == sway-desktop ]]; then
 	END
 	mkdir -p "$MNT/etc/skel/.bashrc.d"
 	sed '1d; $d; s/\t\{2\}//;' > "$MNT/etc/skel/.bashrc.d/99-sway-on-tty1" <<< '
-		if [[ -x /usr/bin/sway ]] && [[ $(tty) == /dev/tty1 ]]; then
-			SSH_AGENT=()
-			if [[ -x /usr/bin/ssh-agent ]] && [[ -e $XDG_RUNTIME_DIR ]]; then
-				SSH_AGENT=(
-					/usr/bin/ssh-agent -a "$XDG_RUNTIME_DIR/ssh.socket"
-				)
-			fi
+		SWAY=(/usr/bin/sway)
 
-			# uncomment the following if you need to enable software rendering
-			# (e.g. might be needed for an old server with limited graphics HW)
-			# export WLR_RENDERER="pixman"
-			# export WLR_RENDERER_ALLOW_SOFTWARE="1"
-			# export LIBGL_ALWAYS_SOFTWARE="true"
+		# bail if sway is not available
+		! [[ -x ${SWAY[0]} ]] && return 0
 
-			printf "launching sway ...\n"
-			exec 0<&- &> /dev/null
-			exec "${SSH_AGENT[@]}" /usr/bin/sway
+		# bail if sway is already running
+		[[ -S $SWAYSOCK ]] && return 0
+
+		active_tty_file=/sys/class/tty/tty0/active
+		if [[ -f $active_tty_file ]]; then
+			TTY="/dev/$(<$active_tty_file)"
+		else
+			TTY="$(tty)"
 		fi
+
+		# bail if we are not on tty1
+		[[ $TTY != /dev/tty1 ]] && return 0
+
+		printf "launching sway ...\n"
+
+		AGENT=(/usr/bin/ssh-agent -a "$XDG_RUNTIME_DIR/ssh.socket")
+		if [[ -x ${AGENT[0]} ]] && [[ -e $XDG_RUNTIME_DIR ]]; then
+			SWAY=("${AGENT[@]}" "${SWAY[@]}")
+		fi
+
+		KMSCON=(/usr/bin/kmscon-launch-gui)
+		if [[ -x ${KMSCON[0]} ]] && [[ $TERM == kmscon ]]; then
+			export LIBSEAT_BACKEND="noop"
+			SWAY=("${KMSCON[@]}" "${SWAY[@]}")
+		fi
+
+		# uncomment the following if you need to enable software rendering
+		# (e.g. might be needed for an old server with limited graphics HW)
+		# export WLR_RENDERER="pixman"
+		# export WLR_RENDERER_ALLOW_SOFTWARE="1"
+		# export LIBGL_ALWAYS_SOFTWARE="true"
+
+		exec "${SWAY[@]}"
 	'
 	# homelock does not work with graphical desktop managers
 	if [[ $ENCRYPTION == on ]]; then
 		systemctl --root="$MNT" set-default multi-user.target
+		FILE="$MNT/etc/systemd/system/kmsconvt@tty1.service.d/override.conf"
+		mkdir "${FILE%/*}"
+		cat <<- 'END' > "$FILE"
+			[Unit]
+			OnFailure=
+
+			[Service]
+			ExecStart=
+			ExecStart=kmscon --vt=%I --no-switchvt --oneshot
+			Restart=always
+		END
 	fi
 	printf '\n'
 fi
