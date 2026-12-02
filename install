@@ -612,6 +612,7 @@ rm -f "$MNT/var/lib/systemd/random-seed"
 # install zfs on the target system
 "${CHROOT[@]}" rpm --nodeps --erase zfs-fuse &> /dev/null || :
 "${CHROOT[@]}" "${DNF[@]}" install "/var/tmp/$ZKEY"
+rm "$MNT/var/tmp/$ZKEY"
 FILE="$MNT/etc/kernel/install.d/00-abort.install"
 mkdir -p "${FILE%/*}"
 cat <<- 'END' > "$FILE"
