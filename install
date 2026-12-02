@@ -1182,6 +1182,7 @@ printf '\n'
 printf 'Verifying SELinux permissions ...\n'
 # "regex version mismatch" is harmless
 # (ref: https://bugzilla.redhat.com/show_bug.cgi?id=2252538#c8)
+shopt -uo pipefail # continue (but warn) if invalid selinux perms
 find "$MNT" -xdev -print0 | setfiles -s -0 -F -T 0 -r "$MNT" \
 	"$MNT/etc/selinux/targeted/contexts/files/file_contexts" \
 	|& grep -vi 'regex version mismatch' | readarray STATUS
